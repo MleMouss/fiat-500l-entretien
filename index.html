@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#b91c1c">
+  <meta name="description" content="Application PWA de suivi d'entretien pour Fiat 500L 1.4 16V 95">
+  <title>Fiat 500L — Suivi d'entretien</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">500L</div>
+          <div class="brand-text">
+            <h1 id="header-vehicle-name">FIAT 500L 1.4 16V 95</h1>
+            <p class="brand-sub">
+              <span id="header-plate" class="plate-chip">AA-000-AA</span>
+              <span id="header-date-today"></span>
+            </p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="btn-install-pwa" class="btn btn-outline-light hidden" type="button">
+            Installer l'app
+          </button>
+          <button id="btn-quick-add-any" class="btn btn-light" type="button">
+            + Intervention
+          </button>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Navigation principale">
+        <button class="nav-tab active" data-tab="dashboard" type="button">Tableau de bord</button>
+        <button class="nav-tab" data-tab="history" type="button">Historique</button>
+        <button class="nav-tab" data-tab="vehicle" type="button">Véhicule &amp; Données</button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <!-- Quick Mileage Card -->
+        <div class="card mileage-card">
+          <div class="mileage-header">
+            <div>
+              <span class="eyebrow">Kilométrage actuel</span>
+              <div class="mileage-current" id="display-current-km">— km</div>
+              <div class="mileage-meta">
+                Dernier relevé : <strong id="display-last-reading-date">—</strong>
+                <span class="dot">•</span>
+                Rythme : <strong id="display-km-per-month">1 120 km/mois</strong>
+                <span id="badge-rate-source" class="mini-pill">estimé</span>
+              </div>
+            </div>
+            <form id="form-quick-km" class="quick-km-form">
+              <div class="input-group">
+                <label for="input-quick-km" class="sr-only">Nouveau kilométrage</label>
+                <input id="input-quick-km" type="number" min="0" step="1" required placeholder="Ex: 85400">
+                <span class="input-suffix">km</span>
+              </div>
+              <div class="input-group">
+                <label for="input-quick-km-date" class="sr-only">Date du relevé</label>
+                <input id="input-quick-km-date" type="date" required>
+              </div>
+              <button class="btn btn-primary" type="submit">Enregistrer km</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Contrôle Technique Alert Banner -->
+        <div id="ct-alert-banner" class="card ct-banner"></div>
+
+        <!-- Status Summary Chips -->
+        <div class="status-summary-grid" id="status-summary-grid"></div>
+
+        <!-- Category Filters -->
+        <div class="filter-bar">
+          <div class="filter-pills" id="category-filters" role="group" aria-label="Filtrer par catégorie">
+            <button class="pill active" data-category="all" type="button">Tous</button>
+            <button class="pill" data-category="periodique" type="button">Entretiens périodiques</button>
+            <button class="pill" data-category="usure" type="button">Pièces d'usure</button>
+            <button class="pill" data-category="ct" type="button">Contrôle technique</button>
+          </div>
+          <div class="status-filter-info" id="active-status-filter-bar"></div>
+        </div>
+
+        <!-- Maintenance Cards -->
+        <div id="maintenance-list" class="maintenance-grid"></div>
+      </section>
+
+      <!-- TAB: HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card stats-card" id="history-stats"></div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Historique des interventions</h2>
+            <div class="history-filters">
+              <select id="filter-history-item" aria-label="Filtrer par opération">
+                <option value="all">Toutes les opérations</option>
+              </select>
+              <select id="filter-history-mode" aria-label="Filtrer par mode">
+                <option value="all">Garage &amp; DIY</option>
+                <option value="garage">Garage uniquement</option>
+                <option value="diy">DIY uniquement</option>
+              </select>
+            </div>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Relevés kilométriques</h2>
+          </div>
+          <div id="readings-list" class="readings-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: VEHICLE & DATA -->
+      <section id="tab-vehicle" class="tab-panel">
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Fiche véhicule</h2>
+            <button id="btn-toggle-edit-vehicle" class="btn btn-secondary btn-sm" type="button">
+              Modifier les infos
+            </button>
+          </div>
+          <dl class="vehicle-specs" id="vehicle-specs"></dl>
+          <form id="form-edit-vehicle" class="modal-form hidden" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="veh-marque">Marque</label>
+                <input id="veh-marque" type="text" required>
+              </div>
+              <div class="form-field">
+                <label for="veh-modele">Modèle</label>
+                <input id="veh-modele" type="text" required>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="veh-plate">Immatriculation</label>
+                <input id="veh-plate" type="text" placeholder="AA-123-BB">
+              </div>
+              <div class="form-field">
+                <label for="veh-vin">VIN (n° de série)</label>
+                <input id="veh-vin" type="text" placeholder="Optionnel">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="veh-mec">1re mise en circulation</label>
+                <input id="veh-mec" type="date">
+              </div>
+              <div class="form-field">
+                <label for="veh-ct">Échéance Contrôle Technique</label>
+                <input id="veh-ct" type="date">
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="veh-carburant">Carburant</label>
+              <input id="veh-carburant" type="text">
+            </div>
+            <div class="modal-footer">
+              <button id="btn-cancel-edit-vehicle" class="btn btn-secondary" type="button">Annuler</button>
+              <button class="btn btn-primary" type="submit">Enregistrer</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Sauvegarde &amp; Données locales (JSON)</h2>
+          <p class="muted">
+            Toutes vos données sont enregistrées localement dans votre navigateur. Exportez régulièrement une sauvegarde JSON pour ne rien perdre.
+          </p>
+          <div class="data-actions">
+            <button id="btn-export-json" class="btn btn-primary" type="button">
+              Exporter en JSON
+            </button>
+            <label class="btn btn-secondary file-btn">
+              Importer un JSON
+              <input id="input-import-json" type="file" accept="application/json,.json" hidden>
+            </label>
+            <button id="btn-reset-data" class="btn btn-danger-outline" type="button">
+              Réinitialiser par défaut
+            </button>
+          </div>
+          <p id="data-feedback" class="feedback-msg" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ENREGISTRER UNE INTERVENTION -->
+  <div id="modal-intervention" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Enregistrer une intervention</h2>
+        <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Fermer">&times;</button>
+      </div>
+      <form id="form-intervention" class="modal-form">
+        <div class="form-field">
+          <label for="inter-item">Opération / Pièce</label>
+          <select id="inter-item" required></select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="inter-date">Date</label>
+            <input id="inter-date" type="date" required>
+          </div>
+          <div class="form-field">
+            <label for="inter-km">Kilométrage (km)</label>
+            <input id="inter-km" type="number" min="0" step="1" required>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="inter-cost">Coût (€)</label>
+            <input id="inter-cost" type="number" min="0" step="0.01" placeholder="Ex: 145">
+          </div>
+          <div class="form-field">
+            <label for="inter-mode">Réalisé par</label>
+            <select id="inter-mode" required>
+              <option value="garage">Garage</option>
+              <option value="diy">DIY (Fait maison)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="inter-note">Note / Détails (pièces, garage, référence...)</label>
+          <textarea id="inter-note" rows="3" placeholder="Ex: Huile 5W40 + filtre Purflux, facture #..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-cancel-modal" class="btn btn-secondary" type="button">Annuler</button>
+          <button class="btn btn-primary" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
